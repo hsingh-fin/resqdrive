@@ -1,5 +1,6 @@
 <!doctype html>
 <title>ResQdrive rescue experience</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="claude:search" content="A 3D roadside breakdown simulation for the resQdrive app. The viewer drives, breaks down, books a mechanic, tracks the van, fixes the car and pays. Drag to look around; VR split view and AR camera view work when hosted on its own website.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap');
@@ -169,6 +170,7 @@ function van(x,z,spin){
   for(const dx of[-1.15,1.25])for(const dz of[-.85,.85])wheel(x+dx,.45,z+dz,.9,spin)}
 function person(x,z,shirt,bob){box(x-.13,.4,z,.2,.8,.24,'#2b2d4d');box(x+.13,.4,z,.2,.8,.24,'#2b2d4d');box(x,1.15+bob,z,.56,.72,.34,shirt);
   box(x-.37,1.2+bob,z,.15,.6,.18,shirt);box(x+.37,1.2+bob,z,.15,.6,.18,shirt);box(x,1.72+bob,z,.34,.36,.34,'#b9785a');box(x,1.93+bob,z,.4,.12,.4,'#2b1a14')}
+const arX=x=>x<0?x*8/14:x*.2; /* AR: squeeze car travel so it stays on the small road */
 const rnd=i=>{const s=Math.sin(i*91.7)*43758.5;return s-Math.floor(s)};
 function world(ar,now){
   const sc=W.scroll,wrap=(v,n)=>((v-sc)%n+n)%n-n/2;
@@ -185,13 +187,14 @@ function world(ar,now){
     const cx=wrap(30,150),cz=-30;box(cx,3.5,cz,8,3,6,'#caa57a');box(cx,1,cz-.1,8,2,5,'#8d6f58');box(cx,1.2,cz+2.6,2.6,2.4,.3,'#3c2c3c');
     for(const dx of[-4,4])for(const dz of[-3,3]){box(cx+dx,4,cz+dz,1,8,1,'#d9b58a');box(cx+dx,8.4,cz+dz,1.3,.8,1.3,'#efe0c2');box(cx+dx,9.1,cz+dz,.3,.8,.3,'#efe0c2')}}
   const sx=ar?6:wrap(19,110);box(sx-1.3,1.5,-5.8,.15,3,.15,'#9a9db5');box(sx+1.3,1.5,-5.8,.15,3,.15,'#9a9db5');board(sx,3.4,-5.7,3.6,1.8,W.tex.sign);
-  const broken=S.i>=2&&S.i<9,cx=W.carX,fixing=S.i===6;
+  const broken=S.i>=2&&S.i<9,cx=ar?arX(W.carX):W.carX,fixing=S.i===6;
   vehicle(cx,2,broken&&S.key==='puncture'||S.i===2&&!S.p,W.scroll*-2.4+(S.i===9?-cx*2.4:0),broken,fixing&&(S.key==='battery'||S.key==='engine'));
   if(broken){person(cx-2.5,3.4,'#4aa8ff',0);
     if(S.i<7)for(let i=0;i<5;i++){const a=(now/1400+i/5)%1;box(cx+1.4+Math.sin(i*3)*.2,1.2+a*1.8,2,.15+a*.3,.15+a*.3,.15+a*.3,'#8d8aa6',1)}}
-  if(S.i>=4){van(W.vanX,2,W.vanX*-2.4);
+  const vx=ar?-9+(W.vanX+34)/29.3*4.3:W.vanX;
+  if(S.i>=4){van(vx,2,vx*-2.4);
     if(S.i>=5&&S.i<9)person(cx+(fixing?1.2:2.4),3.6,'#ffc629',fixing?Math.sin(now/130)*.09:0);
-    if(fixing&&S.key==='battery')box((cx+W.vanX)/2+.3,1,2,Math.abs(W.vanX-cx)-2,.06,.06,'#ff5d5d',1);
+    if(fixing&&S.key==='battery')box((cx+vx)/2+.3,1,2,Math.abs(vx-cx)-2,.06,.06,'#ff5d5d',1);
     if(fixing&&S.key==='fuel')box(cx-1,1,3,.4,.55,.3,'#d93a3a')}
   if(broken&&S.i<5){const y=3+Math.sin(now/300)*.2;box(cx,y,2,.5,.5,.5,'#35d39a',1,now/600,.78);box(cx,y-.55,2,.12,.4,.12,'#35d39a',1)}
   if(!ar){const t=now/1000;car(((t*6)%90)-45,-2,'#3fc1b0',0,-t*8);
@@ -239,7 +242,7 @@ function frame(now){
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,w,h);
   gl.clearColor(.36,.22,.42,mode==='ar'?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform1f(loc.fog,mode==='ar'?0:1);
-  const focus=[S.i===9?Math.min(W.carX,6):S.i>=4?-2:W.carX*(S.i<2?.6:1),1,.5];
+  const focus=mode==='ar'?[S.i>=4&&S.i<9?-2:0,1,.5]:[S.i===9?Math.min(W.carX,6):S.i>=4?-2:W.carX*(S.i<2?.6:1),1,.5];
   if(mode==='vr'){
     const ya=gyro?gyro.yaw:-(yaw-.35),pi=gyro?gyro.pitch:-(pitch-.28);
     const eye=[focus[0]-1,2.4,9],dir=[-Math.sin(ya)*Math.cos(pi),Math.sin(pi)-.08,-Math.cos(ya)*Math.cos(pi)],right=[Math.cos(ya),0,-Math.sin(ya)];
